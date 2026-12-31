@@ -1,0 +1,70 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ / Android Studio / VS Code
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication & Obfuscation related
+app.*.symbols
+app.*.map.json
+build/app/outputs/symbols/
+
+# Firebase CLI local cache
+.firebase/
+
+# Android artifacts & secrets
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/local.properties
+/android/key.properties
+/android/maps.properties
+*.jks
+*.keystore
+
+# iOS signing & secrets
+/ios/Flutter/Secrets.xcconfig
+*.p12
+*.mobileprovision
+*.cer
+
+# Environment & credentials (never commit!)
+.env
+.env.*
+!.env.example
+secrets.*
+!*.example
+service-account*.json
+firebase-adminsdk*.json
+*-admin-key*.json
+credentials.json
+
+# Note: Keep android/app/google-services.json, ios/Runner/GoogleService-Info.plist,
+# and lib/firebase_options.dart restricted in Google Cloud Console (package/SHA-1/bundle ID)
+# and protect backend resources with strict Firestore Rules + App Check.
