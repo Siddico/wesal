@@ -36,7 +36,7 @@ class MosqueMapViewerPage extends StatelessWidget {
           FlutterMap(
             options: MapOptions(initialCenter: point, initialZoom: 16, minZoom: 3, maxZoom: 19),
             children: [
-              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wassal.app'),
+              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wesal.app'),
               MarkerLayer(
                 markers: [
                   Marker(

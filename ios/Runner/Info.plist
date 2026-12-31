@@ -37,7 +37,6 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>
-		<string>http</string>
 		<string>comgooglemaps</string>
 		<string>waze</string>
 		<string>mailto</string>

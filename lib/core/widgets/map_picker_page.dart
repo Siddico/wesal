@@ -128,7 +128,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(initialCenter: _selectedCenter, initialZoom: 15, minZoom: 3, maxZoom: 19, onPositionChanged: _onPositionChanged, onTap: (_, p) { _selectedCenter = p; _mapController.move(p, _mapController.camera.zoom); _reverseGeocode(p); }),
-            children: [TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wassal.app')],
+            children: [TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wesal.app')],
           ),
           IgnorePointer(
             child: Padding(

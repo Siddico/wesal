@@ -39,7 +39,7 @@ class UserAvatar extends StatelessWidget {
         return null;
       }
     }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    if (trimmed.startsWith('https://')) {
       return NetworkImage(trimmed);
     }
     return null;

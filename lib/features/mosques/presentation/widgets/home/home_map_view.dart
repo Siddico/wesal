@@ -112,7 +112,7 @@ class HomeMapView extends StatelessWidget {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.wassal.app',
+              userAgentPackageName: 'com.wesal.app',
             ),
             MarkerLayer(markers: markers),
           ],

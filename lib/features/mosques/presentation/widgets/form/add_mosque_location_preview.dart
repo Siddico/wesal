@@ -74,7 +74,7 @@ class AddMosqueLocationPreview extends StatelessWidget {
                         interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
                       ),
                       children: [
-                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wassal.app'),
+                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wesal.app'),
                         MarkerLayer(markers: [
                           Marker(
                             point: point, width: 40, height: 40,
