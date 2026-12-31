@@ -14,6 +14,7 @@ import 'package:wassal/features/mosques/domain/repositories/mosque_repository.da
 import 'package:wassal/features/mosques/presentation/bloc/mosque_bloc.dart';
 import 'package:wassal/features/mosques/presentation/widgets/form/add_mosque_footer.dart';
 import 'package:wassal/features/mosques/presentation/widgets/form/add_mosque_form_fields.dart';
+import 'package:wassal/features/mosques/presentation/widgets/home/home_alerts_controller.dart';
 
 class AddMosquePage extends StatefulWidget {
   const AddMosquePage({super.key});
@@ -35,6 +36,9 @@ class _AddMosquePageState extends State<AddMosquePage> {
   double _lat = 30.0444, _lng = 31.2357;
   String? _formattedAddress;
   bool _hasPickedLocation = false, _isCheckingDuplicate = false;
+
+  bool get _isSuperAdmin =>
+      FirebaseAuth.instance.currentUser?.uid == HomeAlertsController.superAdminUid;
 
   @override
   void initState() { super.initState(); _prefillLocation(); }
@@ -64,19 +68,10 @@ class _AddMosquePageState extends State<AddMosquePage> {
   }
 
   Future<void> _submit() async {
-    if (_formKey.currentState?.validate() != true) {
-      ErrorHandler.showErrorSnackBar(context, 'يرجى استكمال الحقول المطلوبة');
-      return;
-    }
-    if (!_hasPickedLocation || !LocationService.isValidCoordinate(_lat, _lng)) {
-      ErrorHandler.showErrorSnackBar(context, 'يرجى تحديد موقع المسجد من الخريطة أولاً');
-      return;
-    }
+    if (_formKey.currentState?.validate() != true) { ErrorHandler.showErrorSnackBar(context, 'يرجى استكمال الحقول المطلوبة'); return; }
+    if (!_hasPickedLocation || !LocationService.isValidCoordinate(_lat, _lng)) { ErrorHandler.showErrorSnackBar(context, 'يرجى تحديد موقع المسجد من الخريطة أولاً'); return; }
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      ErrorHandler.showErrorSnackBar(context, 'يجب تسجيل الدخول لإضافة مسجد');
-      return;
-    }
+    if (user == null) { ErrorHandler.showErrorSnackBar(context, 'يجب تسجيل الدخول لإضافة مسجد'); return; }
     setState(() => _isCheckingDuplicate = true);
     final dupRes = await _repo.findNearbyDuplicate(_lat, _lng, radiusMeters: 75);
     if (!mounted) return;
@@ -104,6 +99,7 @@ class _AddMosquePageState extends State<AddMosquePage> {
       amenities: _amenities.toList(), notes: _notesCtrl.text.trim(),
       detailedAddress: _addrCtrl.text.trim().isEmpty ? null : _addrCtrl.text.trim(),
       formattedAddress: _formattedAddress, userId: user.uid, creatorName: creator,
+      publishImmediately: _isSuperAdmin,
     ));
   }
 
@@ -114,11 +110,9 @@ class _AddMosquePageState extends State<AddMosquePage> {
       body: BlocListener<MosqueBloc, MosqueState>(
         listener: (ctx, state) {
           if (state is MosqueAdded) {
-            ErrorHandler.showSuccessSnackBar(ctx, AppStrings.mosqueAddedSuccessfully);
-            Future.delayed(const Duration(milliseconds: 500), () { if (ctx.mounted) ctx.pop(); });
-          } else if (state is MosqueError) {
-            ErrorHandler.showErrorSnackBar(ctx, state.message);
-          }
+            ErrorHandler.showSuccessSnackBar(ctx, _isSuperAdmin ? 'تم نشر المسجد مباشرة بنجاح' : 'تم إرسال المسجد للمراجعة — سيظهر بعد موافقة الإدارة');
+            Future.delayed(const Duration(milliseconds: 500), () { if (ctx.mounted) ctx.pop(true); });
+          } else if (state is MosqueError) { ErrorHandler.showErrorSnackBar(ctx, state.message); }
         },
         child: Column(children: [
           Expanded(
@@ -141,7 +135,7 @@ class _AddMosquePageState extends State<AddMosquePage> {
               ),
             ),
           ),
-          AddMosqueStickyFooter(isCheckingDuplicate: _isCheckingDuplicate, onSubmit: _submit),
+          AddMosqueStickyFooter(isCheckingDuplicate: _isCheckingDuplicate, isSuperAdmin: _isSuperAdmin, onSubmit: _submit),
         ]),
       ),
     );

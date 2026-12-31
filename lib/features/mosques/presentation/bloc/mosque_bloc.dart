@@ -66,7 +66,7 @@ class MosqueBloc extends Bloc<MosqueEvent, MosqueState> {
       notes: event.notes?.trim(),
       detailedAddress: event.detailedAddress?.trim(),
       formattedAddress: event.formattedAddress?.trim(),
-      status: MosqueStatus.pending,
+      status: event.publishImmediately ? MosqueStatus.approved : MosqueStatus.pending,
       createdBy: event.userId,
       creatorName: event.creatorName?.trim(),
       createdAt: DateTime.now(),

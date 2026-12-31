@@ -65,15 +65,19 @@ class MosqueModel extends MosqueEntity {
       );
 
   /// Full creation payload (strictly matches firestore.rules).
-  Map<String, dynamic> toCreateJson() => {
+  /// Non-admin creates MUST remain `'pending'`; only Super Admin may pass [allowApproved].
+  Map<String, dynamic> toCreateJson({bool allowApproved = false}) => {
         'id': id,
-        ...buildMosqueContentPayload(this),
+        ...buildMosqueContentPayload(
+          this,
+          status: (allowApproved && status == MosqueStatus.approved) ? 'approved' : 'pending',
+        ),
         'rating': 0.0,
         'ratingSum': 0.0,
         'ratingsCount': 0,
         'verificationCount': 0,
         'createdBy': createdBy,
-        'creatorName': emptyToNull(creatorName) ?? 'مستخدم',
+        'creatorName': emptyToNull(creatorName, maxLen: 100) ?? 'مستخدم',
         'createdAt': FieldValue.serverTimestamp(),
       };
 

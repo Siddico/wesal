@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_favorites_ds.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_interactions_ds.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_page.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_queries_ds.dart';
 import 'package:wassal/features/mosques/data/models/mosque_model.dart';
+import 'package:wassal/features/mosques/presentation/widgets/home/home_alerts_controller.dart';
 
 export 'package:wassal/features/mosques/data/datasources/mosque_page.dart';
 
@@ -73,7 +75,9 @@ class MosqueRemoteDataSourceImpl implements MosqueRemoteDataSource {
   @override
   Future<void> addMosque(MosqueModel mosque) async {
     try {
-      await _mosques.doc(mosque.id).set(mosque.toCreateJson());
+      final isSuperAdmin =
+          FirebaseAuth.instance.currentUser?.uid == HomeAlertsController.superAdminUid;
+      await _mosques.doc(mosque.id).set(mosque.toCreateJson(allowApproved: isSuperAdmin));
     } on FirebaseException {
       rethrow;
     } catch (e) {

@@ -140,7 +140,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         onExploreTap: () => setState(() { if (_activeTab == 0 && _isMapView) { _isMapView = false; } else if (_activeTab != 0) { _activeTab = 0; } }),
         onFavoritesTap: () { setState(() => _activeTab = 1); _savedKey.currentState?.reload(); },
         onAccountTap: () => showAccountMenuSheet(context),
-        onAddTap: () => _currentUser == null ? showHomeLoginPromptDialog(context, AppRoutes.addMosque) : context.push(AppRoutes.addMosque),
+        onAddTap: () async { if (_currentUser == null) { showHomeLoginPromptDialog(context, AppRoutes.addMosque); return; } if (await context.push<bool>(AppRoutes.addMosque) == true && mounted) _data.loadFirstPage(); },
       ),
     );
   }

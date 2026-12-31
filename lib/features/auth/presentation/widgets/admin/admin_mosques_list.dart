@@ -29,12 +29,8 @@ class AdminMosquesList extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final query = filterStatus == 'all'
-        ? firestore.collection('mosques').orderBy('createdAt', descending: true).limit(60)
-        : firestore
-            .collection('mosques')
-            .where('status', isEqualTo: filterStatus)
-            .orderBy('createdAt', descending: true)
-            .limit(60);
+        ? firestore.collection('mosques').limit(100)
+        : firestore.collection('mosques').where('status', isEqualTo: filterStatus).limit(100);
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: query.snapshots(),
@@ -54,7 +50,16 @@ class AdminMosquesList extends StatelessWidget {
             accent: palette.danger,
           );
         }
-        var docs = snapshot.data?.docs ?? const [];
+        var docs = List<QueryDocumentSnapshot<Map<String, dynamic>>>.from(snapshot.data?.docs ?? const []);
+        // Sort client-side so docs with pending/missing serverTimestamp appear at the top.
+        docs.sort((a, b) {
+          final da = parseAdminDate(a.data()['createdAt']);
+          final db = parseAdminDate(b.data()['createdAt']);
+          if (da == null && db == null) return 0;
+          if (da == null) return -1;
+          if (db == null) return 1;
+          return db.compareTo(da);
+        });
         final q = searchQuery.trim().toLowerCase();
         if (q.isNotEmpty) {
           docs = docs.where((d) {

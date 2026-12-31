@@ -189,10 +189,10 @@ service cloud.firestore {
         || isOwner(resource.data.createdBy)
         || isAdmin();
 
-      // Authenticated users can submit mosques ONLY in 'pending' state with zeroed stats.
+      // Users submit mosques in 'pending' state; Super Admin can publish directly as 'approved'.
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.status == 'pending'
+        && (request.resource.data.status == 'pending' || (isAdmin() && request.resource.data.status == 'approved'))
         && request.resource.data.get('rating', 0) == 0
         && request.resource.data.get('ratingSum', 0) == 0
         && request.resource.data.get('ratingsCount', 0) == 0

@@ -6,11 +6,13 @@ import 'package:wassal/features/mosques/presentation/bloc/mosque_bloc.dart';
 
 class AddMosqueStickyFooter extends StatelessWidget {
   final bool isCheckingDuplicate;
+  final bool isSuperAdmin;
   final VoidCallback onSubmit;
 
   const AddMosqueStickyFooter({
     super.key,
     required this.isCheckingDuplicate,
+    this.isSuperAdmin = false,
     required this.onSubmit,
   });
 
@@ -49,12 +51,12 @@ class AddMosqueStickyFooter extends StatelessWidget {
                                 ),
                               )
                             : const Icon(LucideIcons.send, size: 17),
-                        label: Text(isBusy ? 'جاري الإرسال...' : 'إرسال للمراجعة'),
+                        label: Text(isBusy ? (isSuperAdmin ? 'جاري النشر...' : 'جاري الإرسال...') : (isSuperAdmin ? 'نشر المسجد مباشرة' : 'إرسال للمراجعة')),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'يُراجع المسجد قبل ظهوره للجميع',
+                      isSuperAdmin ? 'سيظهر المسجد فوراً لكل المستخدمين' : 'يُراجع المسجد قبل ظهوره للجميع',
                       textAlign: TextAlign.center,
                       style: Theme.of(context)
                           .textTheme

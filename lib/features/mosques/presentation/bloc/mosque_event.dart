@@ -33,6 +33,7 @@ class AddMosqueEvent extends MosqueEvent {
   final String? formattedAddress;
   final String userId;
   final String? creatorName;
+  final bool publishImmediately;
 
   const AddMosqueEvent({
     required this.name,
@@ -48,6 +49,7 @@ class AddMosqueEvent extends MosqueEvent {
     this.formattedAddress,
     required this.userId,
     this.creatorName,
+    this.publishImmediately = false,
   });
 
   @override
@@ -65,6 +67,7 @@ class AddMosqueEvent extends MosqueEvent {
         formattedAddress,
         userId,
         creatorName,
+        publishImmediately,
       ];
 }
 

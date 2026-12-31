@@ -63,6 +63,7 @@ void main() {
 
       final json = model.toCreateJson();
       expect(json['status'], 'pending');
+      expect(model.toCreateJson(allowApproved: true)['status'], 'approved');
       expect(json['rating'], 0.0);
       expect(json['ratingSum'], 0.0);
       expect(json['ratingsCount'], 0);
