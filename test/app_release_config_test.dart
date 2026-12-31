@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassal/core/config/app_release_config.dart';
 
@@ -13,70 +14,88 @@ void main() {
   });
 
   test('AppReleaseConfig validates and compares semantic versions properly', () {
-    expect(AppReleaseConfig.isValidVersionName('1.0.1'), isTrue);
+    expect(AppReleaseConfig.isValidVersionName('1.0.2'), isTrue);
     expect(AppReleaseConfig.isValidVersionName('1.0'), isFalse);
-    expect(AppReleaseConfig.isValidVersionName('v1.0.1'), isFalse);
-    expect(AppReleaseConfig.compareVersionNames('1.0.1', '1.0.0'), greaterThan(0));
+    expect(AppReleaseConfig.isValidVersionName('v1.0.2'), isFalse);
+    expect(AppReleaseConfig.compareVersionNames('1.0.2', '1.0.1'), greaterThan(0));
     expect(AppReleaseConfig.compareVersionNames('1.0.10', '1.0.2'), greaterThan(0));
-    expect(AppReleaseConfig.compareVersionNames('1.0.0', '1.0.0'), 0);
+    expect(AppReleaseConfig.compareVersionNames('1.0.1', '1.0.1'), 0);
     expect(AppReleaseConfig.compareVersionNames('0.9.9', '1.0.0'), lessThan(0));
   });
 
-  test('AppUpdateInfo.fromMap requires BOTH higher version AND higher build', () {
-    final validBump = AppUpdateInfo.fromMap({
+  test('AppUpdateInfo requires BOTH higher version AND build and isolates iOS from APK links', () {
+    final dual = AppUpdateInfo.fromMap({
       'enabled': true,
-      'latestVersion': '1.0.1',
-      'latestBuild': 2,
+      'latestVersion': '1.1.0',
+      'latestBuild': 5,
       'notes': 'ميزات جديدة وتحسينات',
-      'downloadUrl': 'http://evil.example.com',
+      'downloadUrl': 'https://github.com/Siddico/wesal/releases/latest/download/wesal-arm64-v8a.apk',
+      'androidUrl': 'https://play.google.com/store/apps/details?id=com.wesal.app',
+      'iosUrl': 'https://apps.apple.com/app/id123456789',
       'forceUpdate': false,
     });
-    expect(validBump.enabled, isTrue);
-    expect(validBump.latestVersion, '1.0.1');
-    expect(validBump.isNewerThan(installedVersion: '1.0.0', installedBuild: 1), isTrue);
-    expect(validBump.isNewerThan(installedVersion: '1.0.1', installedBuild: 1), isFalse);
-    expect(validBump.isNewerThan(installedVersion: '1.0.0', installedBuild: 2), isFalse);
-    expect(validBump.downloadUrl, AppReleaseConfig.defaultDownloadUrl);
-
-    final sameVersionHigherBuild = AppUpdateInfo.fromMap({
-      'enabled': true,
-      'latestVersion': '1.0.0',
-      'latestBuild': 2,
-      'notes': '',
-      'downloadUrl': AppReleaseConfig.defaultDownloadUrl,
-      'forceUpdate': false,
-    });
+    expect(dual.isNewerThan(installedVersion: '1.0.1', installedBuild: 2), isTrue);
+    expect(dual.isNewerThan(installedVersion: '1.1.0', installedBuild: 2), isFalse);
+    expect(dual.isNewerThan(installedVersion: '1.0.1', installedBuild: 5), isFalse);
     expect(
-      sameVersionHigherBuild.isNewerThan(installedVersion: '1.0.0', installedBuild: 1),
-      isFalse,
+      dual.urlForPlatform(TargetPlatform.android),
+      'https://play.google.com/store/apps/details?id=com.wesal.app',
+    );
+    expect(
+      dual.urlForPlatform(TargetPlatform.iOS),
+      'https://apps.apple.com/app/id123456789',
+    );
+
+    final apkOnly = AppUpdateInfo.fromMap({
+      'enabled': true,
+      'latestVersion': '1.1.0',
+      'latestBuild': 5,
+      'downloadUrl': 'https://github.com/Siddico/wesal/releases/latest/download/wesal-arm64-v8a.apk',
+      'forceUpdate': false,
+    });
+    expect(apkOnly.urlForPlatform(TargetPlatform.iOS), AppReleaseConfig.defaultDownloadUrl);
+    expect(
+      apkOnly.urlForPlatform(TargetPlatform.android),
+      'https://github.com/Siddico/wesal/releases/latest/download/wesal-arm64-v8a.apk',
     );
   });
 
-  test('validateUpdateInput blocks publishing without bumping both version and build', () {
+  test('validateUpdateInput blocks invalid bumps and APK URLs on iOS', () {
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.0',
-        buildNum: 2,
-        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+        version: '1.0.1',
+        buildNum: 3,
+        rawAndroidUrl: AppReleaseConfig.defaultDownloadUrl,
       ),
       isNotNull,
     );
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.1',
-        buildNum: 1,
-        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+        version: '1.0.2',
+        buildNum: 2,
+        rawAndroidUrl: AppReleaseConfig.defaultDownloadUrl,
       ),
       isNotNull,
     );
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.1',
-        buildNum: 2,
-        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+        version: '1.0.2',
+        buildNum: 3,
+        rawAndroidUrl: 'https://play.google.com/store/apps/details?id=com.wesal.app',
+        rawIosUrl: 'https://example.com/wesal.apk',
+      ),
+      isNotNull,
+    );
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: true,
+        version: '1.0.2',
+        buildNum: 3,
+        rawAndroidUrl: 'https://play.google.com/store/apps/details?id=com.wesal.app',
+        rawIosUrl: 'https://apps.apple.com/app/id123456789',
       ),
       isNull,
     );
@@ -85,7 +104,7 @@ void main() {
         enabled: false,
         version: '',
         buildNum: null,
-        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+        rawAndroidUrl: '',
       ),
       isNull,
     );

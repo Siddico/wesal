@@ -1,5 +1,73 @@
-// Wesal | وصال — Ambient golden particles, 3D tilt, scroll reveal, and 3D phone carousel.
+// Wesal | وصال — Store links, ambient particles, 3D tilt, scroll reveal, and 3D phone carousel.
 (function () {
+  // Store links — paste official URLs once approved and run `firebase deploy --only hosting`.
+  const STORE_LINKS = {
+    googlePlayUrl: '', // e.g. 'https://play.google.com/store/apps/details?id=com.wesal.app'
+    appStoreUrl: '',   // e.g. 'https://apps.apple.com/app/idXXXXXXXXXX'
+    directApkUrl: 'https://github.com/Siddico/wesal/releases/latest/download/wesal-arm64-v8a.apk',
+  };
+
+  function safeHttps(url) {
+    if (!url || typeof url !== 'string') return '';
+    try {
+      const parsed = new URL(url.trim());
+      return parsed.protocol === 'https:' ? parsed.toString() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function configureStoreButtons() {
+    const playUrl = safeHttps(STORE_LINKS.googlePlayUrl);
+    const iosUrl = safeHttps(STORE_LINKS.appStoreUrl);
+    const androidBtn = document.getElementById('android-download-btn');
+    const iosBtn = document.getElementById('ios-download-btn');
+    const notice = document.getElementById('download-notice');
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    const isAndroid = /Android/i.test(ua);
+
+    if (playUrl && androidBtn) {
+      androidBtn.href = playUrl;
+      const small = androidBtn.querySelector('small');
+      const strong = androidBtn.querySelector('strong');
+      if (small) small.textContent = 'متوفر على';
+      if (strong) strong.textContent = 'Google Play';
+      if (notice) {
+        notice.innerHTML =
+          'لهواتف هواوي أو بدون خدمات Google Play: ' +
+          `<a href="${safeHttps(STORE_LINKS.directApkUrl)}" rel="noopener noreferrer">تحميل APK مباشر</a>` +
+          ' • <a href="https://github.com/Siddico/wesal/releases/latest" rel="noopener noreferrer">صفحة الإصدارات</a><br />' +
+          'للتواصل: <a href="mailto:mohammedasiddiqdev@gmail.com">mohammedasiddiqdev@gmail.com</a>';
+      }
+    }
+
+    if (iosUrl && iosBtn) {
+      const link = document.createElement('a');
+      link.id = 'ios-download-btn';
+      link.href = iosUrl;
+      link.rel = 'noopener noreferrer';
+      link.className = 'store-btn store-btn--primary';
+      link.innerHTML = iosBtn.innerHTML;
+      const small = link.querySelector('small');
+      const strong = link.querySelector('strong');
+      if (small) small.textContent = 'حمّل من';
+      if (strong) strong.textContent = 'App Store';
+      iosBtn.replaceWith(link);
+    }
+
+    // Point primary CTA links straight to the matching store when live on the visitor's OS.
+    const preferred = isIos && iosUrl ? iosUrl : isAndroid && playUrl ? playUrl : '';
+    if (preferred) {
+      document.querySelectorAll('a[href="#download"]').forEach((el) => {
+        el.href = preferred;
+        el.rel = 'noopener noreferrer';
+      });
+    }
+  }
+
+  configureStoreButtons();
+
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 1. Scroll-reveal animations

@@ -39,11 +39,7 @@ class _AppUpdateDialogBody extends StatelessWidget {
   const _AppUpdateDialogBody({required this.info, required this.onLater});
 
   Future<void> _openDownload(BuildContext context) async {
-    final safe = AppReleaseConfig.safeHttpsUrl(info.downloadUrl);
-    if (safe == null) {
-      ErrorHandler.showErrorSnackBar(context, 'رابط التحديث غير صالح حالياً');
-      return;
-    }
+    final safe = info.urlForPlatform(Theme.of(context).platform);
     try {
       final launched = await launchUrl(
         Uri.parse(safe),
