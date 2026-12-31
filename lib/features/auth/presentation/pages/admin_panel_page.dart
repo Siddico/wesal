@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:wassal/core/theme/app_colors.dart';
 import 'package:wassal/core/widgets/wassal_back_button.dart';
+import 'package:wassal/features/auth/presentation/widgets/admin/admin_app_update_sheet.dart';
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_broadcast_sheet.dart';
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_hero_stats.dart';
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_models.dart';
@@ -56,6 +57,12 @@ class _AdminPanelPageState extends State<AdminPanelPage>
         leadingWidth: 56,
         title: const Text('لوحة الإدارة'),
         actions: [
+          IconButton(
+            tooltip: 'إدارة تحديث التطبيق',
+            onPressed: () =>
+                showAdminAppUpdateSheet(context, firestore: _firestore),
+            icon: Icon(LucideIcons.arrowUpCircle, size: 19, color: palette.gold),
+          ),
           IconButton(
             tooltip: 'إشعار عام للجميع',
             onPressed: () =>

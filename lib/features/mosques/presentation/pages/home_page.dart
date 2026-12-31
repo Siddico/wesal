@@ -78,7 +78,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _alerts.syncNotificationTopics(u); _alerts.syncAdminAlertListeners(u);
     });
     _scrollCtrl.addListener(() { if (_scrollCtrl.hasClients && _scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 260) _data.loadNextPage(); });
-    _data.init(); _alerts.startAnnouncementListener(); _alerts.syncAdminAlertListeners(_currentUser);
+    _data.init(); _alerts.startAnnouncementListener(); _alerts.syncAdminAlertListeners(_currentUser); _alerts.startAppUpdateListener(() => context);
     Future.delayed(const Duration(milliseconds: 900), () { if (mounted) _alerts.syncNotificationTopics(_currentUser); });
   }
 

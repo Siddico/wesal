@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wassal/core/di/injection_container.dart';
+import 'package:wassal/core/services/app_update_watcher.dart';
 import 'package:wassal/features/notifications/data/datasources/notification_remote_datasource.dart';
 
 class HomeAlertsController {
@@ -17,6 +19,7 @@ class HomeAlertsController {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _announcementSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminReportsSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminPendingSub;
+  final AppUpdateWatcher _updateWatcher = AppUpdateWatcher();
 
   String? _lastPoppedAnnouncementId;
   int _pendingMosquesCount = 0;
@@ -117,9 +120,14 @@ class HomeAlertsController {
     }
   }
 
+  void startAppUpdateListener(BuildContext Function() getContext) {
+    _updateWatcher.start(getContext);
+  }
+
   void dispose() {
     _announcementSub?.cancel();
     _adminReportsSub?.cancel();
     _adminPendingSub?.cancel();
+    _updateWatcher.dispose();
   }
 }
