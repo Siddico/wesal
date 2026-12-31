@@ -64,7 +64,16 @@ void main() {
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.4',
+        version: '1.0.5',
+        buildNum: 7,
+        rawAndroidUrl: AppReleaseConfig.defaultDownloadUrl,
+      ),
+      isNotNull,
+    );
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: true,
+        version: '1.0.6',
         buildNum: 6,
         rawAndroidUrl: AppReleaseConfig.defaultDownloadUrl,
       ),
@@ -73,17 +82,8 @@ void main() {
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.5',
-        buildNum: 5,
-        rawAndroidUrl: AppReleaseConfig.defaultDownloadUrl,
-      ),
-      isNotNull,
-    );
-    expect(
-      AppReleaseConfig.validateUpdateInput(
-        enabled: true,
-        version: '1.0.5',
-        buildNum: 6,
+        version: '1.0.6',
+        buildNum: 7,
         rawAndroidUrl: 'https://play.google.com/store/apps/details?id=com.wesal.app',
         rawIosUrl: 'https://example.com/wesal.apk',
       ),
@@ -92,8 +92,8 @@ void main() {
     expect(
       AppReleaseConfig.validateUpdateInput(
         enabled: true,
-        version: '1.0.5',
-        buildNum: 6,
+        version: '1.0.6',
+        buildNum: 7,
         rawAndroidUrl: 'https://play.google.com/store/apps/details?id=com.wesal.app',
         rawIosUrl: 'https://apps.apple.com/app/id123456789',
       ),

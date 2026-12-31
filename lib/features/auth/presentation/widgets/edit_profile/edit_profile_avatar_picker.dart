@@ -1,30 +1,35 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:wassal/core/services/cloudinary_upload_service.dart';
 import 'package:wassal/core/theme/app_colors.dart';
 import 'package:wassal/core/utils/error_handler.dart';
 import 'package:wassal/core/widgets/glass_surface.dart';
 import 'package:wassal/core/widgets/user_avatar.dart';
 
-const int maxProfileAvatarBytes = 32 * 1024;
-
-Future<({Uint8List bytes, String dataUrl})?> pickCompressedAvatar(
+Future<Uint8List?> pickCompressedAvatar(
   BuildContext context,
   ImagePicker picker,
   ImageSource source,
 ) async {
   try {
-    final file = await picker.pickImage(source: source, maxWidth: 192, maxHeight: 192, imageQuality: 55);
+    final file = await picker.pickImage(
+      source: source,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 80,
+    );
     if (file == null || !context.mounted) return null;
     final bytes = await file.readAsBytes();
-    if (bytes.length > maxProfileAvatarBytes) {
-      if (context.mounted) ErrorHandler.showErrorSnackBar(context, 'حجم الصورة كبير، اختر صورة أبسط أو أقل حجماً');
+    if (bytes.length > CloudinaryUploadService.maxAvatarBytes) {
+      if (context.mounted) {
+        ErrorHandler.showErrorSnackBar(context, 'حجم الصورة كبير، الحد الأقصى 2 ميجابايت');
+      }
       return null;
     }
-    return (bytes: bytes, dataUrl: 'data:image/jpeg;base64,${base64Encode(bytes)}');
+    return bytes;
   } on MissingPluginException {
     if (context.mounted) ErrorHandler.showErrorSnackBar(context, 'أعد تشغيل التطبيق بالكامل (flutter run) لتفعيل اختيار الصور');
   } on PlatformException catch (e) {

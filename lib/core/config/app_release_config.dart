@@ -1,10 +1,10 @@
 export 'package:wassal/core/config/app_update_info.dart';
 
-/// Current installed app version synced with `pubspec.yaml` (`version: 1.0.4+5`).
-/// Remember to bump both values before tagging a new release (e.g. `1.0.5+6`).
+/// Current installed app version synced with `pubspec.yaml` (`version: 1.0.5+6`).
+/// Remember to bump both values before tagging a new release (e.g. `1.0.6+7`).
 class AppReleaseConfig {
-  static const String currentVersionName = '1.0.4';
-  static const int currentBuildNumber = 5;
+  static const String currentVersionName = '1.0.5';
+  static const int currentBuildNumber = 6;
   static const String defaultDownloadUrl = 'https://wesal-mosques.web.app/#download';
   static const String collection = 'settings';
   static const String documentId = 'app_update';

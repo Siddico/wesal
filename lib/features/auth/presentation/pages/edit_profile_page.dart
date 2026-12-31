@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:wassal/core/services/cloudinary_upload_service.dart';
 import 'package:wassal/core/utils/error_handler.dart';
 import 'package:wassal/core/widgets/wassal_back_button.dart';
 import 'package:wassal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -19,28 +20,31 @@ class EditProfilePage extends StatefulWidget {
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
+  final _uploader = CloudinaryUploadService();
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
 
-  String? _currentPhotoUrl, _pickedPhotoDataUrl;
+  String? _currentPhotoUrl;
   Uint8List? _pickedPhotoBytes;
-  bool _photoChanged = false, _photoRemoved = false;
+  bool _photoChanged = false, _photoRemoved = false, _isUploading = false;
 
   @override
   void initState() {
     super.initState();
     final state = context.read<AuthBloc>().state;
     if (state is AuthAuthenticated) {
-      _nameCtrl.text = state.user.name;
-      _emailCtrl.text = state.user.email ?? '';
-      _phoneCtrl.text = state.user.phone ?? '';
-      _cityCtrl.text = state.user.city ?? '';
-      _currentPhotoUrl = state.user.photoUrl;
+      _fillFromState(state);
     } else {
       context.read<AuthBloc>().add(const GetCurrentUserEvent());
     }
+  }
+
+  void _fillFromState(AuthAuthenticated s) {
+    _nameCtrl.text = s.user.name; _emailCtrl.text = s.user.email ?? '';
+    _phoneCtrl.text = s.user.phone ?? ''; _cityCtrl.text = s.user.city ?? '';
+    _currentPhotoUrl = s.user.photoUrl;
   }
 
   @override
@@ -50,34 +54,36 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    final picked = await pickCompressedAvatar(context, _picker, source);
-    if (picked == null || !mounted) return;
-    setState(() {
-      _pickedPhotoBytes = picked.bytes;
-      _pickedPhotoDataUrl = picked.dataUrl;
-      _photoChanged = true;
-      _photoRemoved = false;
-    });
+    final bytes = await pickCompressedAvatar(context, _picker, source);
+    if (bytes == null || !mounted) return;
+    setState(() { _pickedPhotoBytes = bytes; _photoChanged = true; _photoRemoved = false; });
   }
 
   void _showPhotoOptions() {
     final hasAny = _pickedPhotoBytes != null || (!_photoRemoved && _currentPhotoUrl?.trim().isNotEmpty == true);
     showAvatarOptionsSheet(
-      context: context,
-      hasAnyPhoto: hasAny,
-      onPickSource: _pickPhoto,
-      onRemove: () => setState(() { _pickedPhotoBytes = null; _pickedPhotoDataUrl = null; _photoChanged = true; _photoRemoved = true; }),
+      context: context, hasAnyPhoto: hasAny, onPickSource: _pickPhoto,
+      onRemove: () => setState(() { _pickedPhotoBytes = null; _photoChanged = true; _photoRemoved = true; }),
     );
   }
 
-  void _updateProfile() {
-    if (_formKey.currentState?.validate() != true) return;
+  Future<void> _updateProfile() async {
+    if (_isUploading || _formKey.currentState?.validate() != true) return;
+    String? finalPhotoUrl;
+    if (_photoChanged && !_photoRemoved && _pickedPhotoBytes != null) {
+      setState(() => _isUploading = true);
+      try {
+        finalPhotoUrl = await _uploader.uploadAvatar(_pickedPhotoBytes!);
+      } catch (e) {
+        if (mounted) { setState(() => _isUploading = false); ErrorHandler.showErrorSnackBar(context, e); }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _isUploading = false);
+    }
     context.read<AuthBloc>().add(UpdateProfileEvent(
-      name: _nameCtrl.text.trim(),
-      phone: _phoneCtrl.text.trim(),
-      city: _cityCtrl.text.trim(),
-      photoUrl: _photoRemoved ? null : _pickedPhotoDataUrl,
-      updatePhoto: _photoChanged,
+      name: _nameCtrl.text.trim(), phone: _phoneCtrl.text.trim(), city: _cityCtrl.text.trim(),
+      photoUrl: _photoRemoved ? null : finalPhotoUrl, updatePhoto: _photoChanged,
     ));
   }
 
@@ -91,17 +97,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ErrorHandler.showSuccessSnackBar(ctx, 'تم تحديث البيانات بنجاح');
             ctx.pop();
           } else if (state is AuthAuthenticated && _nameCtrl.text.isEmpty) {
-            setState(() {
-              _nameCtrl.text = state.user.name; _emailCtrl.text = state.user.email ?? '';
-              _phoneCtrl.text = state.user.phone ?? ''; _cityCtrl.text = state.user.city ?? '';
-              _currentPhotoUrl = state.user.photoUrl;
-            });
+            setState(() => _fillFromState(state));
           } else if (state is AuthError) {
             ErrorHandler.showErrorSnackBar(ctx, state.message);
           }
         },
         builder: (_, state) {
-          final isLoading = state is AuthLoading;
+          final isBusy = state is AuthLoading || _isUploading;
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
@@ -112,16 +114,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      EditProfileAvatarPicker(effectivePhoto: _photoRemoved ? null : _currentPhotoUrl, previewBytes: _pickedPhotoBytes, isLoading: isLoading, onTap: _showPhotoOptions),
+                      EditProfileAvatarPicker(effectivePhoto: _photoRemoved ? null : _currentPhotoUrl, previewBytes: _pickedPhotoBytes, isLoading: isBusy, onTap: _showPhotoOptions),
                       const SizedBox(height: 14),
                       EditProfileFieldsCard(nameController: _nameCtrl, emailController: _emailCtrl, phoneController: _phoneCtrl, cityController: _cityCtrl),
                       const SizedBox(height: 22),
                       SizedBox(
                         height: 52,
                         child: ElevatedButton.icon(
-                          onPressed: isLoading ? null : _updateProfile,
-                          icon: isLoading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.check, size: 18),
-                          label: Text(isLoading ? 'جاري الحفظ...' : 'حفظ التعديلات'),
+                          onPressed: isBusy ? null : _updateProfile,
+                          icon: isBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.check, size: 18),
+                          label: Text(_isUploading ? 'جاري رفع الصورة...' : (state is AuthLoading ? 'جاري الحفظ...' : 'حفظ التعديلات')),
                         ),
                       ),
                     ],
