@@ -1,0 +1,329 @@
+// Firestore Security Rules for وصال (Wassal) — Hardened for Firebase Spark (Free) Plan
+// Deploy with: firebase deploy --only firestore:rules,firestore:indexes
+//
+// IMPORTANT:
+// - Admin privileges are granted ONLY to the pinned Super Admin UID below
+//   or via Firebase Auth Custom Claim: { admin: true } (never from client docs).
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================
+    // Helper Functions
+    // =====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == '8cvwKNwZroQElQqKxyrMqgRtRv42'
+        || request.auth.token.admin == true
+      );
+    }
+
+    function isNonEmptyString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidPhotoUrl(data) {
+      return !('photoUrl' in data)
+        || data.photoUrl == null
+        || (data.photoUrl is string
+            && (
+              (data.photoUrl.matches('^https://.*') && data.photoUrl.size() <= 1000)
+              || (data.photoUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*') && data.photoUrl.size() <= 48000)
+            ));
+    }
+
+    function isValidGeoPoint(loc) {
+      return loc is latlng
+        && loc.latitude >= -90 && loc.latitude <= 90
+        && loc.longitude >= -180 && loc.longitude <= 180;
+    }
+
+    function isValidDuaRepetition(val) {
+      return val in ['always', 'sometimes', 'never'];
+    }
+
+    function isValidMosqueStatus(val) {
+      return val in ['pending', 'approved', 'rejected', 'hidden'];
+    }
+
+    function isValidMosqueContent(data) {
+      return isNonEmptyString(data.name, 3, 120)
+        && isNonEmptyString(data.city, 2, 80)
+        && isValidGeoPoint(data.location)
+        && isValidDuaRepetition(data.duaRepetition)
+        && isOptionalString(data, 'notes', 1000)
+        && isOptionalString(data, 'detailedAddress', 300)
+        && isOptionalString(data, 'formattedAddress', 300)
+        && isOptionalString(data, 'creatorName', 100)
+        && isOptionalString(data, 'imamName', 100)
+        && isOptionalString(data, 'geohash', 20)
+        && (!('rakahCount' in data) || data.rakahCount == null || (data.rakahCount is int && data.rakahCount in [8, 20]))
+        && (!('amenities' in data) || (data.amenities is list && data.amenities.size() <= 10));
+    }
+
+    // Mathematically verify rating aggregate update inside a Firestore Transaction
+    // so normal users can rate safely on the Spark (free) plan without Cloud Functions.
+    function isValidRatingMath(oldCount, oldSum, newCount, newSum, newRating, hadRating, delta) {
+      let countValid = hadRating ? (newCount == oldCount) : (newCount == oldCount + 1);
+      let sumValid = (newSum - oldSum >= delta - 0.001)
+        && (newSum - oldSum <= delta + 0.001);
+      let avgValid = newCount >= 1
+        && (newRating * newCount - newSum <= 0.02)
+        && (newSum - newRating * newCount <= 0.02)
+        && newRating >= 1 && newRating <= 5;
+      return countValid && sumValid && avgValid;
+    }
+
+    function isValidRatingAggregateUpdate(mosqueId) {
+      let ratingPath = /databases/$(database)/documents/mosques/$(mosqueId)/ratings/$(request.auth.uid);
+      let hadRating = exists(ratingPath);
+      let afterVal = getAfter(ratingPath).data.rating;
+      let delta = hadRating ? (afterVal - get(ratingPath).data.rating) : afterVal;
+      let oldCount = resource.data.get('ratingsCount', 0);
+      let oldSum = resource.data.get('ratingSum', resource.data.get('rating', 0) * oldCount);
+
+      return isSignedIn()
+        && resource.data.status == 'approved'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['rating', 'ratingSum', 'ratingsCount', 'updatedAt'])
+        && request.resource.data.ratingsCount is int
+        && request.resource.data.ratingSum is number
+        && request.resource.data.rating is number
+        && afterVal is number && afterVal >= 1 && afterVal <= 5
+        && existsAfter(ratingPath)
+        && isValidRatingMath(
+             oldCount,
+             oldSum,
+             request.resource.data.ratingsCount,
+             request.resource.data.ratingSum,
+             request.resource.data.rating,
+             hadRating,
+             delta
+           );
+    }
+
+    // Allow authenticated user to record a single community verification per mosque
+    function isValidVerificationIncrement(mosqueId) {
+      let uid = request.auth.uid;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldCount = resource.data.get('verificationCount', 0);
+      let newCount = request.resource.data.verificationCount;
+      let verifyPath = /databases/$(database)/documents/mosques/$(mosqueId)/verifications/$(uid);
+
+      return isSignedIn()
+        && resource.data.status == 'approved'
+        && changed.hasOnly(['verificationCount', 'lastVerifiedAt'])
+        && newCount is int
+        && newCount == oldCount + 1
+        && !exists(verifyPath)
+        && existsAfter(verifyPath);
+    }
+
+    // =====================
+    // Users Collection
+    // =====================
+    match /users/{userId} {
+      // Only the user themselves or an admin can read a profile.
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Users can create ONLY their own profile, and NEVER with role 'admin'.
+      allow create: if isOwner(userId)
+        && request.resource.data.get('id', userId) == userId
+        && request.resource.data.get('role', 'user') == 'user'
+        && isNonEmptyString(request.resource.data.name, 2, 100)
+        && isOptionalString(request.resource.data, 'email', 254)
+        && isOptionalString(request.resource.data, 'phone', 30)
+        && isOptionalString(request.resource.data, 'city', 80)
+        && isValidPhotoUrl(request.resource.data);
+
+      // Users can update only non-privileged profile fields (role/id/createdAt/email immutable on update).
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.get('id', userId) == resource.data.get('id', userId)
+        && request.resource.data.get('role', 'user') == resource.data.get('role', 'user')
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'phone', 'city', 'photoUrl', 'lastLoginAt', 'fcmToken', 'notificationPrefs', 'updatedAt'])
+        && isNonEmptyString(request.resource.data.name, 2, 100)
+        && isOptionalString(request.resource.data, 'phone', 30)
+        && isOptionalString(request.resource.data, 'city', 80)
+        && isValidPhotoUrl(request.resource.data)
+      );
+
+      // Users can delete their own account (required by Google Play & App Store).
+      allow delete: if isOwner(userId) || isAdmin();
+
+      // Saved / favorite mosques
+      match /savedMosques/{mosqueId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // In-app notifications feed (users can mark as read or delete, never forge)
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if isAdmin();
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
+      }
+    }
+
+    // =====================
+    // Mosques Collection
+    // =====================
+    match /mosques/{mosqueId} {
+      // Approved mosques are public (guest browse). Creator & admin can read any status.
+      allow read: if resource.data.status == 'approved'
+        || isOwner(resource.data.createdBy)
+        || isAdmin();
+
+      // Authenticated users can submit mosques ONLY in 'pending' state with zeroed stats.
+      allow create: if isSignedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('rating', 0) == 0
+        && request.resource.data.get('ratingSum', 0) == 0
+        && request.resource.data.get('ratingsCount', 0) == 0
+        && request.resource.data.get('verificationCount', 0) == 0
+        && isValidMosqueContent(request.resource.data);
+
+      // Strict 4-branch update rules: no hijacking, no bypassing moderation, no fake ratings.
+      allow update: if (
+        // 1. Admin moderation/edit (cannot reassign createdBy)
+        isAdmin()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && isValidMosqueStatus(request.resource.data.status)
+        && isOptionalString(request.resource.data, 'rejectionReason', 500)
+      ) || (
+        // 2. Creator content edit (must return to 'pending'; stats & ownership immutable)
+        isOwner(resource.data.createdBy)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('rating', 0) == resource.data.get('rating', 0)
+        && request.resource.data.get('ratingSum', 0) == resource.data.get('ratingSum', 0)
+        && request.resource.data.get('ratingsCount', 0) == resource.data.get('ratingsCount', 0)
+        && request.resource.data.get('verificationCount', 0) == resource.data.get('verificationCount', 0)
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+        && isValidMosqueContent(request.resource.data)
+      ) || (
+        // 3. Atomic rating aggregate update via Firestore Transaction
+        isValidRatingAggregateUpdate(mosqueId)
+      ) || (
+        // 4. Atomic community verification increment via Firestore Transaction
+        isValidVerificationIncrement(mosqueId)
+      );
+
+      // Admin can delete any mosque; creator can delete only while pending/rejected.
+      allow delete: if isAdmin() || (
+        isOwner(resource.data.createdBy)
+        && resource.data.status in ['pending', 'rejected']
+      );
+
+      // Per-user rating (1..5, one doc per user per mosque)
+      match /ratings/{userId} {
+        allow read: if true;
+        allow create, update: if isOwner(userId)
+          && request.resource.data.userId == userId
+          && request.resource.data.rating is number
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      // Reviews (bound to author's uid)
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.userId == request.auth.uid
+          && isNonEmptyString(request.resource.data.text, 2, 500);
+        allow update: if isOwner(resource.data.userId)
+          && request.resource.data.userId == resource.data.userId
+          && isNonEmptyString(request.resource.data.text, 2, 500);
+        allow delete: if isOwner(resource.data.userId) || isAdmin();
+      }
+
+      // Community confirmations ("صليت هنا وأكدت المعلومة")
+      match /verifications/{userId} {
+        allow read: if true;
+        allow create, update: if isOwner(userId)
+          && request.resource.data.userId == userId;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      // Live nightly check-ins ("سأصلي هنا الليلة") — 1 doc per user per mosque
+      match /checkins/{userId} {
+        allow read: if true;
+        allow create, update: if isOwner(userId)
+          && request.resource.data.userId == userId
+          && isNonEmptyString(request.resource.data.dayKey, 8, 8);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      // Live crowd meter votes (last 2 hours aggregated client-side)
+      match /crowd/{userId} {
+        allow read: if true;
+        allow create, update: if isOwner(userId)
+          && request.resource.data.userId == userId
+          && request.resource.data.level in ['quiet', 'moderate', 'crowded'];
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // =====================
+    // Error / Inaccuracy Reports
+    // =====================
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && isNonEmptyString(request.resource.data.mosqueId, 1, 128)
+        && isNonEmptyString(request.resource.data.reason, 3, 500)
+        && request.resource.data.get('status', 'open') == 'open';
+      allow read, update, delete: if isAdmin();
+    }
+
+    // =====================
+    // Admin-only collections
+    // =====================
+    match /admin/{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // =====================
+    // Public Broadcast Announcements (read by all incl. guests; admin write only)
+    // =====================
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && isNonEmptyString(request.resource.data.title, 2, 100)
+        && isNonEmptyString(request.resource.data.body, 3, 400);
+      allow update, delete: if isAdmin();
+    }
+
+    // =====================
+    // Public read-only settings (admin write)
+    // =====================
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =====================
+    // Default Deny Everything Else
+    // =====================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

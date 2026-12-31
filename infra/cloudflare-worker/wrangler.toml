@@ -1,0 +1,11 @@
+name = "wassal-api-worker"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# Uncomment after creating your free Cloudflare R2 bucket:
+# [[r2_buckets]]
+# binding = "IMAGES_BUCKET"
+# bucket_name = "wassal-images"
+#
+# [vars]
+# PUBLIC_R2_BASE_URL = "https://img.your-domain.com"
