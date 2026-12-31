@@ -8,6 +8,9 @@
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 
+# Flutter PlayStoreDeferredComponentManager optional Play Core references
+-dontwarn com.google.android.play.core.**
+
 # Firebase & Google Play Services
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.** { *; }
