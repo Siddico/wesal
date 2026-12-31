@@ -1,0 +1,98 @@
+{
+  "project_info": {
+    "project_number": "387835541698",
+    "project_id": "chat-app-31c12",
+    "storage_bucket": "chat-app-31c12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:387835541698:android:ec8ac98f4cb966cff9635b",
+        "android_client_info": {
+          "package_name": "com.example.single"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "387835541698-pm5m3no543fde7mu4v9mplirbfqd85ig.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.single",
+            "certificate_hash": "710e85cae4d7b7e33a6e86faf919f8ea37d327db"
+          }
+        },
+        {
+          "client_id": "387835541698-et8ii5j7ifujtsbgldc50ivs49savoq9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDHR9jAJjRbLZlezCFnRFR_FiP8lOUrPws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "387835541698-et8ii5j7ifujtsbgldc50ivs49savoq9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "387835541698-44d2i256hf9pqf48a8pq262v6bp9jung.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.single"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:387835541698:android:d74e79c74c79c39af9635b",
+        "android_client_info": {
+          "package_name": "com.wesal.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "387835541698-6ogqftr2q6239u1vrkg17in3es593jo0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wesal.app",
+            "certificate_hash": "2c7721929acf8ef9f519972b8e5caeb659c85ca6"
+          }
+        },
+        {
+          "client_id": "387835541698-et8ii5j7ifujtsbgldc50ivs49savoq9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDHR9jAJjRbLZlezCFnRFR_FiP8lOUrPws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "387835541698-et8ii5j7ifujtsbgldc50ivs49savoq9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "387835541698-44d2i256hf9pqf48a8pq262v6bp9jung.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.single"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
