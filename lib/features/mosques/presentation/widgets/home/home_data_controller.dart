@@ -25,8 +25,8 @@ class HomeDataController extends ChangeNotifier {
   bool isLoadingMore = false;
   bool hasUserLocation = false;
   String? loadError;
-  double latitude = 24.7136;
-  double longitude = 46.6753;
+  double latitude = 30.0444;
+  double longitude = 31.2357;
   LocationStatus locationStatus = LocationStatus.permissionDenied;
   bool _disposed = false;
 

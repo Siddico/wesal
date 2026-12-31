@@ -108,7 +108,7 @@ class _EditMosquePageState extends State<EditMosquePage> {
 
   Future<void> _openMapPicker() async {
     final res = await Navigator.of(context).push<PickedLocation>(
-      MaterialPageRoute(builder: (_) => MapPickerPage(initialLatitude: _lat ?? 24.7136, initialLongitude: _lng ?? 46.6753)),
+      MaterialPageRoute(builder: (_) => MapPickerPage(initialLatitude: _lat ?? 30.0444, initialLongitude: _lng ?? 31.2357)),
     );
     if (res == null || !mounted) return;
     setState(() {
