@@ -52,8 +52,8 @@ service cloud.firestore {
 
     function isValidGeoPoint(loc) {
       return loc is latlng
-        && loc.latitude >= -90 && loc.latitude <= 90
-        && loc.longitude >= -180 && loc.longitude <= 180;
+        && loc.latitude() >= -90 && loc.latitude() <= 90
+        && loc.longitude() >= -180 && loc.longitude() <= 180;
     }
 
     function isValidDuaRepetition(val) {
