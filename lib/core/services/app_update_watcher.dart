@@ -23,7 +23,11 @@ class AppUpdateWatcher {
       (doc) {
         if (!doc.exists || doc.data() == null) return;
         final info = AppUpdateInfo.fromMap(doc.data()!);
-        if (!info.enabled || !info.isNewerThan(AppReleaseConfig.currentBuildNumber)) {
+        if (!info.enabled ||
+            !info.isNewerThan(
+              installedVersion: AppReleaseConfig.currentVersionName,
+              installedBuild: AppReleaseConfig.currentBuildNumber,
+            )) {
           return;
         }
         final dismissed = getIt<SharedPreferences>()

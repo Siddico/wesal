@@ -12,8 +12,18 @@ void main() {
     expect(AppReleaseConfig.safeHttpsUrl('  '), isNull);
   });
 
-  test('AppUpdateInfo.fromMap parses safely and compares build numbers', () {
-    final info = AppUpdateInfo.fromMap({
+  test('AppReleaseConfig validates and compares semantic versions properly', () {
+    expect(AppReleaseConfig.isValidVersionName('1.0.1'), isTrue);
+    expect(AppReleaseConfig.isValidVersionName('1.0'), isFalse);
+    expect(AppReleaseConfig.isValidVersionName('v1.0.1'), isFalse);
+    expect(AppReleaseConfig.compareVersionNames('1.0.1', '1.0.0'), greaterThan(0));
+    expect(AppReleaseConfig.compareVersionNames('1.0.10', '1.0.2'), greaterThan(0));
+    expect(AppReleaseConfig.compareVersionNames('1.0.0', '1.0.0'), 0);
+    expect(AppReleaseConfig.compareVersionNames('0.9.9', '1.0.0'), lessThan(0));
+  });
+
+  test('AppUpdateInfo.fromMap requires BOTH higher version AND higher build', () {
+    final validBump = AppUpdateInfo.fromMap({
       'enabled': true,
       'latestVersion': '1.0.1',
       'latestBuild': 2,
@@ -21,10 +31,63 @@ void main() {
       'downloadUrl': 'http://evil.example.com',
       'forceUpdate': false,
     });
-    expect(info.enabled, isTrue);
-    expect(info.latestVersion, '1.0.1');
-    expect(info.isNewerThan(1), isTrue);
-    expect(info.isNewerThan(2), isFalse);
-    expect(info.downloadUrl, AppReleaseConfig.defaultDownloadUrl);
+    expect(validBump.enabled, isTrue);
+    expect(validBump.latestVersion, '1.0.1');
+    expect(validBump.isNewerThan(installedVersion: '1.0.0', installedBuild: 1), isTrue);
+    expect(validBump.isNewerThan(installedVersion: '1.0.1', installedBuild: 1), isFalse);
+    expect(validBump.isNewerThan(installedVersion: '1.0.0', installedBuild: 2), isFalse);
+    expect(validBump.downloadUrl, AppReleaseConfig.defaultDownloadUrl);
+
+    final sameVersionHigherBuild = AppUpdateInfo.fromMap({
+      'enabled': true,
+      'latestVersion': '1.0.0',
+      'latestBuild': 2,
+      'notes': '',
+      'downloadUrl': AppReleaseConfig.defaultDownloadUrl,
+      'forceUpdate': false,
+    });
+    expect(
+      sameVersionHigherBuild.isNewerThan(installedVersion: '1.0.0', installedBuild: 1),
+      isFalse,
+    );
+  });
+
+  test('validateUpdateInput blocks publishing without bumping both version and build', () {
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: true,
+        version: '1.0.0',
+        buildNum: 2,
+        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+      ),
+      isNotNull,
+    );
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: true,
+        version: '1.0.1',
+        buildNum: 1,
+        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+      ),
+      isNotNull,
+    );
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: true,
+        version: '1.0.1',
+        buildNum: 2,
+        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+      ),
+      isNull,
+    );
+    expect(
+      AppReleaseConfig.validateUpdateInput(
+        enabled: false,
+        version: '',
+        buildNum: null,
+        rawUrl: AppReleaseConfig.defaultDownloadUrl,
+      ),
+      isNull,
+    );
   });
 }

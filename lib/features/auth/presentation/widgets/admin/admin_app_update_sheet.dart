@@ -22,11 +22,12 @@ class _AdminAppUpdateSheetBody extends StatefulWidget {
 }
 
 class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
-  final _versionCtrl = TextEditingController(text: AppReleaseConfig.currentVersionName);
-  final _buildCtrl = TextEditingController(text: '${AppReleaseConfig.currentBuildNumber + 1}');
+  final _versionCtrl = TextEditingController();
+  final _buildCtrl = TextEditingController();
   final _urlCtrl = TextEditingController(text: AppReleaseConfig.defaultDownloadUrl);
   final _notesCtrl = TextEditingController();
   bool _enabled = true, _forceUpdate = false, _loading = true, _saving = false, _popped = false;
+  AppUpdateInfo? _existing;
 
   DocumentReference<Map<String, dynamic>> get _docRef =>
       widget.firestore.collection(AppReleaseConfig.collection).doc(AppReleaseConfig.documentId);
@@ -49,6 +50,7 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
       if (!mounted) return;
       if (snap.exists && snap.data() != null) {
         final info = AppUpdateInfo.fromMap(snap.data()!);
+        _existing = info;
         _versionCtrl.text = info.latestVersion;
         _buildCtrl.text = '${info.latestBuild}';
         _urlCtrl.text = info.downloadUrl;
@@ -63,19 +65,17 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
   Future<void> _save() async {
     final version = _versionCtrl.text.trim();
     final buildNum = int.tryParse(_buildCtrl.text.trim());
-    final safeUrl = AppReleaseConfig.safeHttpsUrl(_urlCtrl.text);
-    if (version.isEmpty || buildNum == null || buildNum < 1) {
-      ErrorHandler.showErrorSnackBar(context, 'أدخل رقم إصدار ورقم بناء صحيحين');
-      return;
-    }
-    if (safeUrl == null) {
-      ErrorHandler.showErrorSnackBar(context, 'رابط التحميل يجب أن يبدأ بـ https://');
-      return;
-    }
+    final err = AppReleaseConfig.validateUpdateInput(
+      enabled: _enabled, version: version, buildNum: buildNum, rawUrl: _urlCtrl.text,
+    );
+    if (err != null) { ErrorHandler.showErrorSnackBar(context, err); return; }
+    final finalVersion = version.isEmpty ? AppReleaseConfig.currentVersionName : version;
+    final finalBuild = buildNum ?? AppReleaseConfig.currentBuildNumber;
+    final safeUrl = AppReleaseConfig.safeHttpsUrl(_urlCtrl.text)!;
     setState(() => _saving = true);
     try {
       final info = AppUpdateInfo(
-        enabled: _enabled, latestVersion: version, latestBuild: buildNum,
+        enabled: _enabled, latestVersion: finalVersion, latestBuild: finalBuild,
         notes: _notesCtrl.text.trim(), downloadUrl: safeUrl, forceUpdate: _forceUpdate,
       );
       await _docRef.set(info.toFirestoreMap());
@@ -86,7 +86,7 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
         if (widget.parentContext.mounted) {
           ErrorHandler.showSuccessSnackBar(
             widget.parentContext,
-            _enabled ? 'تم نشر إشعار التحديث لكل المستخدمين فوراً' : 'تم إيقاف إشعار التحديث',
+            _enabled ? 'تم نشر التحديث ($finalVersion+$finalBuild) للمستخدمين' : 'تم إيقاف رسالة التحديث',
           );
         }
       });
@@ -98,13 +98,15 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final badgeText = _existing != null
+        ? 'الحالي: ${AppReleaseConfig.currentVersionName}+${AppReleaseConfig.currentBuildNumber} • المنشور: ${_existing!.latestVersion}+${_existing!.latestBuild}'
+        : 'الإصدار الحالي: ${AppReleaseConfig.currentVersionName} (Build ${AppReleaseConfig.currentBuildNumber})';
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
       child: _loading
           ? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 14), decoration: BoxDecoration(color: palette.border, borderRadius: BorderRadius.circular(10)))),
                 Row(children: [
@@ -112,14 +114,20 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
                   const SizedBox(width: 12),
                   Expanded(child: Text('إدارة تحديث التطبيق', style: Theme.of(context).textTheme.titleLarge)),
                 ]),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(color: palette.brandSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Text(badgeText, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: palette.textSecondary, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(height: 6),
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تفعيل رسالة التحديث للمستخدمين'), value: _enabled, onChanged: (v) => setState(() => _enabled = v)),
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تحديث إجباري (إخفاء زر لاحقاً)'), value: _forceUpdate, onChanged: (v) => setState(() => _forceUpdate = v)),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Row(children: [
-                  Expanded(child: TextField(controller: _versionCtrl, decoration: const InputDecoration(labelText: 'الإصدار (مثل 1.0.1)'))),
+                  Expanded(child: TextField(controller: _versionCtrl, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'الإصدار الجديد', hintText: '1.0.1'))),
                   const SizedBox(width: 10),
-                  Expanded(child: TextField(controller: _buildCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Build (حالياً ${AppReleaseConfig.currentBuildNumber})'))),
+                  Expanded(child: TextField(controller: _buildCtrl, keyboardType: TextInputType.number, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'Build الجديد', hintText: '2'))),
                 ]),
                 const SizedBox(height: 10),
                 TextField(controller: _urlCtrl, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'رابط التحميل (https)')),
