@@ -75,7 +75,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _authSub = FirebaseAuth.instance.authStateChanges().listen((u) {
       if (!mounted || u?.uid == _lastAuthUid) return;
       setState(() { _lastAuthUid = u?.uid; if (u == null) { _showMyMosques = false; _pendingAdminCount = 0; } });
-      _alerts.syncNotificationTopics(u); _alerts.syncAdminAlertListeners(u);
+      _alerts.syncNotificationTopics(u); _alerts.syncAdminAlertListeners(u); _alerts.startAppUpdateListener(() => context);
     });
     _scrollCtrl.addListener(() { if (_scrollCtrl.hasClients && _scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 260) _data.loadNextPage(); });
     _data.init(); _alerts.startAnnouncementListener(); _alerts.syncAdminAlertListeners(_currentUser); _alerts.startAppUpdateListener(() => context);

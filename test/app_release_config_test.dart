@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassal/core/config/app_release_config.dart';
+import 'package:wassal/core/services/app_update_watcher.dart';
 
 void main() {
   test('AppReleaseConfig.safeHttpsUrl allows https only and blocks unsafe schemes', () {
@@ -108,5 +109,11 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('AppUpdateWatcher exempts Super Admin from forced and optional update dialogs', () {
+    expect(AppUpdateWatcher.isExemptUser('8cvwKNwZroQElQqKxyrMqgRtRv42'), isTrue);
+    expect(AppUpdateWatcher.isExemptUser('regular-user-uid'), isFalse);
+    expect(AppUpdateWatcher.isExemptUser(null), isFalse);
   });
 }

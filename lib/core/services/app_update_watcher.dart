@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wassal/core/config/app_release_config.dart';
 import 'package:wassal/core/di/injection_container.dart';
 import 'package:wassal/core/widgets/app_update_dialog.dart';
+import 'package:wassal/features/auth/data/datasources/auth_helpers.dart';
 
 /// Listens in real time to `settings/app_update` (1 Firestore read per session)
 /// and pops up the update dialog immediately whenever Super Admin publishes a build.
@@ -14,6 +16,10 @@ class AppUpdateWatcher {
   bool _dialogShowing = false;
   int? _shownBuild;
 
+  /// Super Admin is always exempt so they can never be locked out of managing/cancelling updates.
+  static bool isExemptUser(String? uid) =>
+      uid != null && AuthProfileHelper.superAdminUids.contains(uid);
+
   void start(BuildContext Function() getContext) {
     _sub?.cancel();
     _sub = FirebaseFirestore.instance
@@ -22,6 +28,10 @@ class AppUpdateWatcher {
         .snapshots()
         .listen(
       (doc) {
+        if (isExemptUser(FirebaseAuth.instance.currentUser?.uid)) {
+          _dismissIfShowing();
+          return;
+        }
         if (!doc.exists || doc.data() == null) {
           _dismissIfShowing();
           return;
