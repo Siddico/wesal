@@ -87,6 +87,8 @@ void main() {
         final womenLabel = tester.widget<Text>(find.text('مصلى نساء'));
         expect(rakahLabel.style?.color, isNot(const Color(0xFF0E1D30)));
         expect(womenLabel.style?.color, isNot(const Color(0xFF0E1D30)));
+        expect(rakahLabel.style?.fontFamily, AppTheme.fontFamily);
+        expect(womenLabel.style?.fontFamily, AppTheme.fontFamily);
         expect(tester.takeException(), isNull);
       },
     );

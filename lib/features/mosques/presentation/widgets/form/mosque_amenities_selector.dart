@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wassal/core/constants/mosque_amenities.dart';
 import 'package:wassal/core/theme/app_colors.dart';
+import 'package:wassal/core/theme/app_theme.dart';
 
 class MosqueAmenitiesSelector extends StatelessWidget {
   final int? rakahCount;
@@ -21,6 +22,7 @@ class MosqueAmenitiesSelector extends StatelessWidget {
     final palette = context.palette;
     final selectedFg = context.isDark ? palette.goldLight : Colors.white;
     final selectedIcon = context.isDark ? palette.gold : palette.goldLight;
+    final baseLabel = Theme.of(context).textTheme.labelMedium;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -33,7 +35,9 @@ class MosqueAmenitiesSelector extends StatelessWidget {
               showCheckmark: false,
               label: Text(
                 '$r ركعة',
-                style: TextStyle(
+                style: baseLabel?.copyWith(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 12.5,
                   color: selected ? selectedFg : palette.textPrimary,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
@@ -58,7 +62,9 @@ class MosqueAmenitiesSelector extends StatelessWidget {
               ),
               label: Text(
                 item.label,
-                style: TextStyle(
+                style: baseLabel?.copyWith(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 12.5,
                   color: selected ? selectedFg : palette.textPrimary,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
