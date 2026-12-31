@@ -10,6 +10,7 @@ import 'package:wassal/core/widgets/app_update_dialog.dart';
 /// and pops up the update dialog immediately whenever Super Admin publishes a build.
 class AppUpdateWatcher {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
+  final _cancelSignal = ValueNotifier<int>(0);
   bool _dialogShowing = false;
   int? _shownBuild;
 
@@ -21,20 +22,28 @@ class AppUpdateWatcher {
         .snapshots()
         .listen(
       (doc) {
-        if (!doc.exists || doc.data() == null) return;
+        if (!doc.exists || doc.data() == null) {
+          _dismissIfShowing();
+          return;
+        }
         final info = AppUpdateInfo.fromMap(doc.data()!);
         if (!info.enabled ||
             !info.isNewerThan(
               installedVersion: AppReleaseConfig.currentVersionName,
               installedBuild: AppReleaseConfig.currentBuildNumber,
             )) {
+          _dismissIfShowing();
           return;
         }
         final dismissed = getIt<SharedPreferences>()
                 .getInt(AppReleaseConfig.dismissedBuildKey) ??
             0;
-        if (!info.forceUpdate && dismissed >= info.latestBuild) return;
+        if (!info.forceUpdate && dismissed >= info.latestBuild) {
+          _dismissIfShowing();
+          return;
+        }
         if (_dialogShowing && _shownBuild == info.latestBuild) return;
+        if (_dialogShowing) _dismissIfShowing();
 
         final ctx = getContext();
         if (!ctx.mounted) return;
@@ -43,6 +52,7 @@ class AppUpdateWatcher {
         showAppUpdateDialog(
           ctx,
           info: info,
+          cancelSignal: _cancelSignal,
           onLater: () {
             getIt<SharedPreferences>().setInt(
               AppReleaseConfig.dismissedBuildKey,
@@ -50,11 +60,21 @@ class AppUpdateWatcher {
             );
           },
         ).whenComplete(() {
-          _dialogShowing = false;
+          if (_shownBuild == info.latestBuild) {
+            _dialogShowing = false;
+          }
         });
       },
       onError: (_) {},
     );
+  }
+
+  void _dismissIfShowing() {
+    if (_dialogShowing) {
+      _cancelSignal.value++;
+      _dialogShowing = false;
+    }
+    _shownBuild = null;
   }
 
   void dispose() {

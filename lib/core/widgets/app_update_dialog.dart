@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,15 +12,24 @@ Future<void> showAppUpdateDialog(
   BuildContext context, {
   required AppUpdateInfo info,
   required VoidCallback onLater,
+  ValueListenable<int>? cancelSignal,
 }) {
-  return showDialog<void>(
+  final navigator = Navigator.of(context, rootNavigator: true);
+  DialogRoute<void>? route;
+  void handleCancel() {
+    final r = route;
+    if (r != null && r.isActive) navigator.removeRoute(r);
+  }
+
+  cancelSignal?.addListener(handleCancel);
+  route = DialogRoute<void>(
     context: context,
     barrierDismissible: !info.forceUpdate,
-    builder: (dialogContext) => _AppUpdateDialogBody(
-      info: info,
-      onLater: onLater,
-    ),
+    builder: (_) => _AppUpdateDialogBody(info: info, onLater: onLater),
   );
+  return navigator.push(route).whenComplete(() {
+    cancelSignal?.removeListener(handleCancel);
+  });
 }
 
 class _AppUpdateDialogBody extends StatelessWidget {

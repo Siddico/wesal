@@ -138,8 +138,8 @@ class _AdminAppUpdateSheetBodyState extends State<_AdminAppUpdateSheetBody> {
                   height: 50,
                   child: ElevatedButton.icon(
                     onPressed: _saving ? null : _save,
-                    icon: _saving ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.send, size: 17),
-                    label: Text(_saving ? 'جاري النشر...' : 'حفظ ونشر فوراً'),
+                    icon: _saving ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Icon(_enabled ? LucideIcons.send : LucideIcons.ban, size: 17),
+                    label: Text(_saving ? 'جاري الحفظ...' : (_enabled ? 'حفظ ونشر فوراً' : 'إيقاف وإلغاء التحديث')),
                   ),
                 ),
               ],
