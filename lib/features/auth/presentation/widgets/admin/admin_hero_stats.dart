@@ -9,12 +9,14 @@ class AdminHeroStats extends StatelessWidget {
   final Future<AdminStats> statsFuture;
   final ValueChanged<int> onSelectTab;
   final VoidCallback onOpenReports;
+  final VoidCallback onOpenUsers;
 
   const AdminHeroStats({
     super.key,
     required this.statsFuture,
     required this.onSelectTab,
     required this.onOpenReports,
+    required this.onOpenUsers,
   });
 
   @override
@@ -49,6 +51,7 @@ class AdminHeroStats extends StatelessWidget {
                         stats: stats,
                         isLoading: isLoading,
                         onOpenReports: onOpenReports,
+                        onOpenUsers: onOpenUsers,
                       ),
                       const SizedBox(height: 14),
                       Row(

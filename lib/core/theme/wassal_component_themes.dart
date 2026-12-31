@@ -71,18 +71,30 @@ ChipThemeData buildWassalChipTheme(
   WassalPalette palette,
   bool isDark,
   ThemeTextBuilder text,
-) =>
-    ChipThemeData(
-      backgroundColor: palette.surface,
-      selectedColor: isDark ? palette.goldSoft : palette.brand,
-      checkmarkColor: isDark ? palette.gold : Colors.white,
-      side: BorderSide(color: palette.border),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      labelStyle: text(12.5, FontWeight.w600, color: palette.textPrimary),
-      secondaryLabelStyle: text(
-        12.5,
-        FontWeight.w700,
-        color: isDark ? palette.gold : Colors.white,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    );
+) {
+  final selectedFg = isDark ? palette.goldLight : Colors.white;
+  final selectedBg = isDark ? palette.goldSoft : palette.brand;
+  final selectedBorder = isDark
+      ? palette.gold.withValues(alpha: 0.7)
+      : palette.gold.withValues(alpha: 0.55);
+  return ChipThemeData(
+    backgroundColor: palette.surface,
+    selectedColor: selectedBg,
+    checkmarkColor: isDark ? palette.gold : palette.goldLight,
+    side: WidgetStateBorderSide.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) {
+        return BorderSide(color: selectedBorder, width: 1.2);
+      }
+      return BorderSide(color: palette.border);
+    }),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    labelStyle: WidgetStateTextStyle.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) {
+        return text(12.5, FontWeight.w700, color: selectedFg);
+      }
+      return text(12.5, FontWeight.w600, color: palette.textPrimary);
+    }),
+    secondaryLabelStyle: text(12.5, FontWeight.w700, color: selectedFg),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  );
+}

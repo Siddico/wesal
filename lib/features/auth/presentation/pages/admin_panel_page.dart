@@ -10,6 +10,7 @@ import 'package:wassal/features/auth/presentation/widgets/admin/admin_models.dar
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_mosques_list.dart';
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_reports_sheet.dart';
 import 'package:wassal/features/auth/presentation/widgets/admin/admin_search_and_tabs.dart';
+import 'package:wassal/features/auth/presentation/widgets/admin/admin_users_sheet.dart';
 
 class AdminPanelPage extends StatefulWidget {
   const AdminPanelPage({super.key});
@@ -91,6 +92,10 @@ class _AdminPanelPageState extends State<AdminPanelPage>
                   context,
                   firestore: _firestore,
                   onChanged: _refreshStats,
+                ),
+                onOpenUsers: () => showAdminUsersSheet(
+                  context,
+                  firestore: _firestore,
                 ),
               ),
               AdminSearchAndTabs(

@@ -19,6 +19,8 @@ class MosqueAmenitiesSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final selectedFg = context.isDark ? palette.goldLight : Colors.white;
+    final selectedIcon = context.isDark ? palette.gold : palette.goldLight;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -26,9 +28,17 @@ class MosqueAmenitiesSelector extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [8, 20].map((r) {
+            final selected = rakahCount == r;
             return ChoiceChip(
-              label: Text('$r ركعة'),
-              selected: rakahCount == r,
+              showCheckmark: false,
+              label: Text(
+                '$r ركعة',
+                style: TextStyle(
+                  color: selected ? selectedFg : palette.textPrimary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+              selected: selected,
               onSelected: (on) => onRakahChanged(on ? r : null),
             );
           }).toList(),
@@ -40,12 +50,19 @@ class MosqueAmenitiesSelector extends StatelessWidget {
           children: MosqueAmenities.all.map((item) {
             final selected = selectedAmenities.contains(item.key);
             return FilterChip(
+              showCheckmark: false,
               avatar: Icon(
                 item.icon,
-                size: 15,
-                color: selected ? palette.gold : palette.textSecondary,
+                size: 16,
+                color: selected ? selectedIcon : palette.textSecondary,
               ),
-              label: Text(item.label),
+              label: Text(
+                item.label,
+                style: TextStyle(
+                  color: selected ? selectedFg : palette.textPrimary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
               selected: selected,
               onSelected: (on) => onAmenityToggled(item.key, on),
             );

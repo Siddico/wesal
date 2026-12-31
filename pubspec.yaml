@@ -2,7 +2,7 @@ name: wassal
 description: "Wassal - وصال: A mosque discovery app for Taraweeh prayer with marriage-related dua"
 publish_to: 'none'
 
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.10.1

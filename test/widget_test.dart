@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wassal/core/theme/app_theme.dart';
 import 'package:wassal/features/mosques/domain/entities/mosque_entity.dart';
+import 'package:wassal/features/mosques/presentation/widgets/form/mosque_amenities_selector.dart';
 import 'package:wassal/features/mosques/presentation/widgets/mosque_card.dart';
 
 void main() {
@@ -57,6 +58,35 @@ void main() {
         expect(find.text('7'), findsOneWidget);
         expect(find.text('يدعو بتزويج الشباب دائماً'), findsOneWidget);
         expect(find.textContaining('أحمد'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'MosqueAmenitiesSelector selected chips have readable contrast in ${brightness.name} mode',
+      (tester) async {
+        final isDark = brightness == Brightness.dark;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: MosqueAmenitiesSelector(
+                  rakahCount: 8,
+                  onRakahChanged: (_) {},
+                  selectedAmenities: const {'women', 'parking'},
+                  onAmenityToggled: (_, _) {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final rakahLabel = tester.widget<Text>(find.text('8 ركعة'));
+        final womenLabel = tester.widget<Text>(find.text('مصلى نساء'));
+        expect(rakahLabel.style?.color, isNot(const Color(0xFF0E1D30)));
+        expect(womenLabel.style?.color, isNot(const Color(0xFF0E1D30)));
         expect(tester.takeException(), isNull);
       },
     );

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_favorites_ds.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_interactions_ds.dart';
 import 'package:wassal/features/mosques/data/datasources/mosque_page.dart';
@@ -65,7 +66,10 @@ class MosqueRemoteDataSourceImpl implements MosqueRemoteDataSource {
       final doc = await _mosques.doc(mosqueId).get();
       if (!doc.exists || doc.data() == null) throw Exception('Mosque not found');
       return MosqueModel.fromJson({...doc.data()!, 'id': doc.id});
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[addMosque] FirebaseException code=${e.code} message=${e.message}');
+      }
       rethrow;
     } catch (e) {
       throw Exception('Failed to fetch mosque details: $e');
@@ -78,7 +82,10 @@ class MosqueRemoteDataSourceImpl implements MosqueRemoteDataSource {
       final isSuperAdmin =
           FirebaseAuth.instance.currentUser?.uid == HomeAlertsController.superAdminUid;
       await _mosques.doc(mosque.id).set(mosque.toCreateJson(allowApproved: isSuperAdmin));
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[addMosque] FirebaseException code=${e.code} message=${e.message}');
+      }
       rethrow;
     } catch (e) {
       throw Exception('Failed to add mosque: $e');
@@ -89,7 +96,10 @@ class MosqueRemoteDataSourceImpl implements MosqueRemoteDataSource {
   Future<void> updateMosque(MosqueModel mosque) async {
     try {
       await _mosques.doc(mosque.id).update(mosque.toCreatorUpdateJson());
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[addMosque] FirebaseException code=${e.code} message=${e.message}');
+      }
       rethrow;
     } catch (e) {
       throw Exception('فشل تحديث بيانات المسجد: $e');

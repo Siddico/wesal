@@ -23,8 +23,13 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.uid == '8cvwKNwZroQElQqKxyrMqgRtRv42'
-        || request.auth.token.admin == true
+        || request.auth.token.get('admin', false) == true
       );
+    }
+
+    function isZeroNum(data, field) {
+      let v = data.get(field, 0);
+      return v == null || (v is number && v == 0);
     }
 
     function isNonEmptyString(value, minLen, maxLen) {
@@ -193,10 +198,10 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid
         && (request.resource.data.status == 'pending' || (isAdmin() && request.resource.data.status == 'approved'))
-        && request.resource.data.get('rating', 0) == 0
-        && request.resource.data.get('ratingSum', 0) == 0
-        && request.resource.data.get('ratingsCount', 0) == 0
-        && request.resource.data.get('verificationCount', 0) == 0
+        && isZeroNum(request.resource.data, 'rating')
+        && isZeroNum(request.resource.data, 'ratingSum')
+        && isZeroNum(request.resource.data, 'ratingsCount')
+        && isZeroNum(request.resource.data, 'verificationCount')
         && isValidMosqueContent(request.resource.data);
 
       // Strict 4-branch update rules: no hijacking, no bypassing moderation, no fake ratings.
